@@ -1,0 +1,195 @@
+# markdown-kanban.el MVP Specification
+
+## Goal
+
+Provide a keyboard-first Kanban board for Emacs whose source of truth is a single Markdown page.
+
+The package should let users keep their data as readable Markdown while offering a dedicated board buffer for everyday Kanban operations.
+
+## Markdown Format
+
+The MVP supports a deliberately limited Markdown shape.
+
+```markdown
+# Kanban
+
+## Todo
+
+- [ ] Write parser
+  - owner: taku
+  - due: 2026-07-20
+  - notes:
+    - Keep the MVP small
+
+## Doing
+
+- [ ] Build board buffer
+
+## Done
+
+- [x] Decide storage format
+```
+
+Rules:
+
+- A single Markdown page is the source of truth.
+- `##` headings are Kanban columns.
+- All `##` headings in the file are treated as columns in the MVP.
+- Cards are checklist items directly under a column: `- [ ] title` or `- [x] title`.
+- Card details are the indented child lines below a card.
+- Card detail lines are preserved as raw Markdown.
+- Card titles may contain Markdown syntax, but the MVP treats titles as plain strings and does not parse inline Markdown.
+- `Done` column cards are written as `[x]`; cards in all other columns are written as `[ ]`.
+- Non-column prose may exist, but users should avoid `##` headings unless they intend them to become columns.
+
+## Board UI
+
+The main interaction surface is a dedicated Kanban buffer opened from a Markdown buffer.
+
+The board buffer:
+
+- Displays columns horizontally.
+- Uses fixed-width columns.
+- Allows horizontal scrolling when columns exceed the window width.
+- Shows card titles as plain text.
+- Uses keyboard operation as the primary interaction model.
+- Does not support drag-and-drop in the MVP.
+
+The column width should be customizable, for example via `markdown-kanban-column-width`.
+
+## Entry Point
+
+The primary command is:
+
+```elisp
+M-x markdown-kanban-open
+```
+
+Expected behavior:
+
+- If called from a Markdown Kanban buffer, open a dedicated Kanban buffer backed by that buffer.
+- If called when no suitable file buffer is active, prompt for a file.
+- If the source buffer is empty, ask before inserting a default board template:
+
+```markdown
+# Kanban
+
+## Todo
+
+## Doing
+
+## Done
+```
+
+## Keyboard Operations
+
+MVP commands:
+
+- `n` / `p`: move selection to next or previous card.
+- `h` / `l`: move selected card to the previous or next column.
+- `j` / `k`: move selected card down or up within the current column.
+- `a`: add a card.
+- `e`: edit the selected card title.
+- `d`: delete the selected card after confirmation.
+- `g`: reload board state from the Markdown buffer.
+- `s`: save the source Markdown buffer.
+- `RET`: jump to the selected card's source location in the Markdown buffer.
+
+Card insertion behavior:
+
+- If a card is selected, insert the new card below it.
+- If no card is selected, insert the card at the end of the current column.
+
+Deletion behavior:
+
+- `d` asks for confirmation.
+- Deleting a card deletes its indented detail lines too.
+
+## Editing And Persistence
+
+The Markdown buffer remains the source of truth.
+
+Persistence rules:
+
+- Board operations immediately update the backing Markdown buffer.
+- Board operations do not automatically write to disk.
+- Disk writes happen through normal Emacs save behavior, or via `s` in the Kanban buffer.
+- Undo is handled by the backing Markdown buffer's normal undo history.
+- The MVP does not maintain a separate Kanban operation undo stack.
+
+Synchronization rules:
+
+- Changes made in the Kanban buffer immediately update the Markdown buffer.
+- Changes made directly in the Markdown buffer are not automatically reflected in the Kanban buffer.
+- Users press `g` in the Kanban buffer to reload from Markdown.
+
+## Parser And Writer Scope
+
+The parser should prioritize predictable behavior over general Markdown completeness.
+
+The MVP should support:
+
+- Reading `##` headings as columns.
+- Reading direct child checklist items as cards.
+- Associating indented lines below a card as raw card details.
+- Preserving column order.
+- Preserving card order.
+- Preserving detail lines when cards move.
+- Rewriting checklist state so only `Done` column cards are `[x]`.
+
+The MVP does not need to support:
+
+- Full Markdown parsing.
+- Rendering inline Markdown in card titles.
+- Editing card details from the Kanban buffer.
+- Treating some `##` headings as non-Kanban sections.
+- Automatically tracking direct edits in the source Markdown buffer.
+
+## Dependencies
+
+The MVP should use only Emacs standard libraries.
+
+Acceptable standard libraries include:
+
+- `cl-lib`
+- `subr-x`
+
+The package should not require `markdown-mode`, though it should coexist naturally with Markdown buffers using it.
+
+## Tests
+
+Use ERT for data transformation tests.
+
+Initial test coverage should focus on:
+
+- Parsing `##` headings as columns.
+- Parsing `- [ ]` and `- [x]` lines as cards.
+- Attaching indented detail lines to the preceding card.
+- Moving cards while preserving detail lines.
+- Rewriting cards so only `Done` uses `[x]`.
+- Writing Markdown while preserving column order and card order.
+
+Kanban buffer rendering and key behavior may be verified manually in the MVP.
+
+## Repository Shape
+
+The initial repository should contain:
+
+- `markdown-kanban.el`
+- `test/markdown-kanban-test.el`
+- `README.md`
+- `LICENSE`
+- `docs/spec.md`
+
+The package should be structured so it can become publishable later, but MELPA recipe setup and CI are out of scope for the MVP.
+
+## Deferred Work
+
+Potential future work:
+
+- Dedicated card detail editor.
+- Kanban-local undo command.
+- Automatic refresh when the Markdown buffer changes.
+- Configurable column detection instead of treating all `##` headings as columns.
+- Rich rendering of inline Markdown in card titles.
+- MELPA recipe and CI.
