@@ -29,8 +29,16 @@
   :prefix "markdown-kanban-")
 
 (defcustom markdown-kanban-column-width 24
-  "Width used for each Kanban column in the board buffer."
+  "Minimum width used for each Kanban column in the board buffer."
   :type 'integer
+  :group 'markdown-kanban)
+
+(defcustom markdown-kanban-fit-window-width t
+  "Whether Kanban columns expand to fill the current window width.
+When non-nil, `markdown-kanban-column-width' is treated as the
+minimum column width.  Columns expand evenly when the current
+window is wide enough."
+  :type 'boolean
   :group 'markdown-kanban)
 
 (defcustom markdown-kanban-default-template
@@ -419,18 +427,22 @@
     (erase-buffer)
     (if (null columns)
         (insert "No ## columns found. Edit the Markdown buffer and press g.\n")
-      (markdown-kanban--insert-row
-       (mapcar #'markdown-kanban-column-name columns)
-       'markdown-kanban-column-face)
-      (markdown-kanban--insert-row
-       (mapcar (lambda (_column)
-                 (make-string (max 1 (- markdown-kanban-column-width 2)) ?-))
-               columns)
-       nil)
-      (let ((max-cards (apply #'max 0
-                              (mapcar (lambda (column)
-                                        (length (markdown-kanban-column-cards column)))
-                                      columns))))
+      (let ((column-width (markdown-kanban--effective-column-width
+                           (length columns))))
+        (markdown-kanban--insert-row
+         (mapcar #'markdown-kanban-column-name columns)
+         'markdown-kanban-column-face
+         column-width)
+        (markdown-kanban--insert-row
+         (mapcar (lambda (_column)
+                   (make-string (max 1 (- column-width 2)) ?-))
+                 columns)
+         nil
+         column-width)
+        (let ((max-cards (apply #'max 0
+                                (mapcar (lambda (column)
+                                          (length (markdown-kanban-column-cards column)))
+                                        columns))))
         (dotimes (row max-cards)
           (let ((cells nil)
                 (column-index 0))
@@ -443,21 +455,31 @@
                                      (cons column-index row)
                                      (car cells)))
                 (setq column-index (1+ column-index))))
-            (markdown-kanban--insert-row (nreverse cells) nil)))))
+            (markdown-kanban--insert-row (nreverse cells) nil column-width))))))
     (goto-char (point-min))
     (markdown-kanban--goto-selected-card)
     (setq buffer-read-only t)))
 
-(defun markdown-kanban--insert-row (cells face)
-  "Insert CELLS as one fixed-width row, optionally using FACE."
+(defun markdown-kanban--effective-column-width (column-count)
+  "Return the display width to use for COLUMN-COUNT columns."
+  (if (or (not markdown-kanban-fit-window-width)
+          (<= column-count 0))
+      markdown-kanban-column-width
+    (max markdown-kanban-column-width
+         (/ (max 1 (window-width)) column-count))))
+
+(defun markdown-kanban--insert-row (cells face column-width)
+  "Insert CELLS as one fixed-width row.
+Use FACE when non-nil.  COLUMN-WIDTH is the display width for each
+column."
   (let ((column-index 0))
     (dolist (cell cells)
       (let* ((text (markdown-kanban--truncate-to-width
                     (or cell "")
-                    (- markdown-kanban-column-width 2)))
+                    (- column-width 2)))
              (padded (markdown-kanban--pad-to-width
                       text
-                      (- markdown-kanban-column-width 2)))
+                      (- column-width 2)))
              (start (point)))
         (insert " " padded " ")
         (when face

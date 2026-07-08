@@ -61,7 +61,8 @@
             (markdown-kanban-board-to-string board)))))
 
 (ert-deftest markdown-kanban-move-right-redraws-board-buffer ()
-  (let ((markdown-kanban-column-width 10))
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
     (with-temp-buffer
       (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Done\n\n- [x] B\n")
       (let ((source (current-buffer)))
@@ -82,7 +83,8 @@
                     (buffer-string)))))))))
 
 (ert-deftest markdown-kanban-move-down-redraws-board-buffer ()
-  (let ((markdown-kanban-column-width 10))
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
     (with-temp-buffer
       (insert "# Board\n\n## Todo\n\n- [ ] A\n- [ ] B\n")
       (let ((source (current-buffer)))
@@ -103,7 +105,8 @@
                     (buffer-string)))))))))
 
 (ert-deftest markdown-kanban-tab-selects-column-without-moving-card ()
-  (let ((markdown-kanban-column-width 10))
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
     (with-temp-buffer
       (insert "# Board\n\n## Todo\n\n- [ ] A\n- [ ] B\n\n## Done\n\n- [x] C\n")
       (let ((source (current-buffer))
@@ -124,7 +127,8 @@
                          (get-text-property (point) 'markdown-kanban-card))))))))
 
 (ert-deftest markdown-kanban-backtab-selects-previous-column ()
-  (with-temp-buffer
+  (let ((markdown-kanban-fit-window-width nil))
+    (with-temp-buffer
     (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Doing\n\n- [ ] B\n")
     (let ((source (current-buffer))
           (original (buffer-string)))
@@ -139,7 +143,28 @@
         (should (= 0 markdown-kanban--selected-column))
         (should (= 0 markdown-kanban--selected-card))
         (with-current-buffer source
-          (should (equal original (buffer-string))))))))
+          (should (equal original (buffer-string)))))))))
+
+(ert-deftest markdown-kanban-render-expands-columns-to-window-width ()
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width t))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Done\n\n- [x] B\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (cl-letf (((symbol-function 'window-width) (lambda (&optional _window) 60)))
+            (markdown-kanban--render))
+          (save-excursion
+            (goto-char (point-min))
+            (should (string-prefix-p " Todo                          Done"
+                                     (buffer-substring-no-properties
+                                      (line-beginning-position)
+                                      (line-end-position))))))))))
 
 (ert-deftest markdown-kanban-jump-to-card-moves-source-point ()
   (with-temp-buffer

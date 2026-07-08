@@ -88,6 +88,10 @@ Board operations update the backing Markdown buffer immediately, but they do
 not automatically write the file to disk. Save with `s` in the Kanban buffer or
 with normal Emacs save commands such as `C-x C-s`.
 
+Columns expand to fill the current Kanban window by default. Customize
+`markdown-kanban-column-width` to change the minimum column width, or set
+`markdown-kanban-fit-window-width` to `nil` to keep columns fixed-width.
+
 Key bindings in the board buffer:
 
 | Key | Action |
