@@ -87,7 +87,7 @@ Expected behavior:
 
 MVP commands:
 
-- `n` / `p`: move selection to next or previous card.
+- `C-n` / `C-p`: move selection to next or previous card.
 - `h` / `l`: move selected card to the previous or next column.
 - `j` / `k`: move selected card down or up within the current column.
 - `a`: add a card.

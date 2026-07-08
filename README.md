@@ -97,7 +97,7 @@ Key bindings in the board buffer:
 
 | Key | Action |
 | --- | --- |
-| `n` / `p` | Select next or previous card |
+| `C-n` / `C-p` | Select next or previous card |
 | `TAB` / `S-TAB` | Select next or previous column |
 | `h` / `l` | Move card left or right |
 | `j` / `k` | Move card down or up |

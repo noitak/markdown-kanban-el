@@ -283,16 +283,43 @@
 (ert-deftest markdown-kanban-help-is-bound-and-renders ()
   (should (eq (lookup-key markdown-kanban-mode-map (kbd "?"))
               #'markdown-kanban-help))
+  (should (eq (lookup-key markdown-kanban-mode-map (kbd "C-n"))
+              #'markdown-kanban-next-card))
+  (should (eq (lookup-key markdown-kanban-mode-map (kbd "C-p"))
+              #'markdown-kanban-previous-card))
   (should (eq (lookup-key markdown-kanban-mode-map (kbd "c"))
               #'markdown-kanban-complete-card))
   (should (eq (lookup-key markdown-kanban-mode-map (kbd "C"))
               #'markdown-kanban-complete-card-and-move-to-done))
   (let ((help (markdown-kanban--help-text)))
     (should (string-match-p "TAB / S-TAB" help))
+    (should (string-match-p "C-n / C-p" help))
     (should (string-match-p "Complete card" help))
     (should (string-match-p "move it to Done" help))
     (should (string-match-p "RET" help))
     (should (string-match-p "\\?" help))))
+
+(ert-deftest markdown-kanban-point-movement-syncs-selection ()
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n- [ ] B\n\n## Done\n\n- [x] C\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (goto-char (point-min))
+          (search-forward "C")
+          (backward-char 1)
+          (markdown-kanban--sync-selection-to-point)
+          (should (= 1 markdown-kanban--selected-column))
+          (should (= 0 markdown-kanban--selected-card))
+          (should (equal '(1 . 0)
+                         (get-text-property (point) 'markdown-kanban-card))))))))
 
 (provide 'markdown-kanban-test)
 

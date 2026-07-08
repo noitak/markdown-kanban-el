@@ -88,8 +88,8 @@ window is wide enough."
 
 (defvar markdown-kanban-mode-map
   (let ((map (make-sparse-keymap)))
-    (define-key map (kbd "n") #'markdown-kanban-next-card)
-    (define-key map (kbd "p") #'markdown-kanban-previous-card)
+    (define-key map (kbd "C-n") #'markdown-kanban-next-card)
+    (define-key map (kbd "C-p") #'markdown-kanban-previous-card)
     (define-key map (kbd "h") #'markdown-kanban-move-card-left)
     (define-key map (kbd "l") #'markdown-kanban-move-card-right)
     (define-key map (kbd "j") #'markdown-kanban-move-card-down)
@@ -113,7 +113,9 @@ window is wide enough."
 (define-derived-mode markdown-kanban-mode special-mode "Markdown-Kanban"
   "Major mode for a Markdown-backed Kanban board."
   (setq truncate-lines t)
-  (setq buffer-read-only t))
+  (setq buffer-read-only t)
+  (add-hook 'post-command-hook #'markdown-kanban--sync-selection-to-point
+            nil t))
 
 ;;;###autoload
 (defun markdown-kanban-open (&optional file)
@@ -197,10 +199,10 @@ window is wide enough."
 (defun markdown-kanban--help-text ()
   "Return help text for `markdown-kanban-mode'."
   (string-join
-   '("Markdown Kanban"
+     '("Markdown Kanban"
      ""
      "Selection"
-     "  n / p        Select next or previous card"
+     "  C-n / C-p    Select next or previous card"
      "  TAB / S-TAB  Select next or previous column"
      "  RET          Jump to card in Markdown buffer"
      ""
@@ -560,6 +562,18 @@ column."
       (unless found
         (forward-char 1)))
     found))
+
+(defun markdown-kanban--sync-selection-to-point ()
+  "Update the selected card to match point when point is on a card."
+  (when (derived-mode-p 'markdown-kanban-mode)
+    (let ((card (get-text-property (point) 'markdown-kanban-card)))
+      (when (and (consp card)
+                 (not (equal card
+                             (cons markdown-kanban--selected-column
+                                   markdown-kanban--selected-card))))
+        (setq markdown-kanban--selected-column (car card)
+              markdown-kanban--selected-card (cdr card))
+        (markdown-kanban--render)))))
 
 (defun markdown-kanban--ensure-board-buffer ()
   "Signal unless the current buffer is a Kanban board buffer."
