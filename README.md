@@ -31,6 +31,7 @@ In the MVP:
 - Indented child lines are preserved as card details.
 - Card checkbox state is preserved when writing Markdown.
 - Completing a card writes `[x]` and adds a `completed: YYYY-MM-DD` detail.
+- `c` completes a card in place; `C` completes it and moves it to `Done`.
 
 ## Installation
 
@@ -102,6 +103,7 @@ Key bindings in the board buffer:
 | `j` / `k` | Move card down or up |
 | `a` | Add card |
 | `c` | Complete card |
+| `C` | Complete card and move it to Done |
 | `e` | Edit card title |
 | `d` | Delete card after confirmation |
 | `g` | Reload from Markdown buffer |

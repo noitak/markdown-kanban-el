@@ -99,6 +99,7 @@ window is wide enough."
     (define-key map (kbd "S-TAB") #'markdown-kanban-select-previous-column)
     (define-key map (kbd "a") #'markdown-kanban-add-card)
     (define-key map (kbd "c") #'markdown-kanban-complete-card)
+    (define-key map (kbd "C") #'markdown-kanban-complete-card-and-move-to-done)
     (define-key map (kbd "e") #'markdown-kanban-edit-card)
     (define-key map (kbd "d") #'markdown-kanban-delete-card)
     (define-key map (kbd "g") #'markdown-kanban-reload)
@@ -207,6 +208,7 @@ window is wide enough."
      "  j / k        Move card down or up"
      "  a            Add card"
      "  c            Complete card"
+     "  C            Complete card and move it to Done"
      "  e            Edit card title"
      "  d            Delete card after confirmation"
      ""
@@ -244,12 +246,33 @@ window is wide enough."
   (let ((card (markdown-kanban--selected-card-object)))
     (unless card
       (user-error "No card selected"))
-    (setf (markdown-kanban-card-checked card) t)
-    (unless (markdown-kanban--card-has-completed-p card)
-      (setf (markdown-kanban-card-details card)
-            (append (markdown-kanban-card-details card)
-                    (list (format "  - completed: %s"
-                                  (markdown-kanban--today-string))))))
+    (markdown-kanban--complete-card card)
+    (markdown-kanban--commit-and-refresh)))
+
+(defun markdown-kanban-complete-card-and-move-to-done ()
+  "Mark the selected card completed and move it to the Done column."
+  (interactive)
+  (markdown-kanban--ensure-board-buffer)
+  (let* ((columns (markdown-kanban-board-columns markdown-kanban--board))
+         (done-index (markdown-kanban--done-column-index))
+         (card (markdown-kanban--selected-card-object)))
+    (unless card
+      (user-error "No card selected"))
+    (unless done-index
+      (user-error "Done column not found"))
+    (markdown-kanban--complete-card card)
+    (unless (= markdown-kanban--selected-column done-index)
+      (let* ((source-column (nth markdown-kanban--selected-column columns))
+             (done-column (nth done-index columns))
+             (done-cards (markdown-kanban-column-cards done-column)))
+        (setf (markdown-kanban-column-cards source-column)
+              (markdown-kanban--remove-at
+               (markdown-kanban-column-cards source-column)
+               markdown-kanban--selected-card))
+        (setf (markdown-kanban-column-cards done-column)
+              (append done-cards (list card)))
+        (setq markdown-kanban--selected-column done-index
+              markdown-kanban--selected-card (length done-cards))))
     (markdown-kanban--commit-and-refresh)))
 
 (defun markdown-kanban-edit-card (title)
@@ -632,6 +655,22 @@ column."
     (setq markdown-kanban--selected-column target-index)
     (markdown-kanban--clamp-selection)
     (markdown-kanban--render)))
+
+(defun markdown-kanban--complete-card (card)
+  "Mark CARD completed and add a completion date if needed."
+  (setf (markdown-kanban-card-checked card) t)
+  (unless (markdown-kanban--card-has-completed-p card)
+    (setf (markdown-kanban-card-details card)
+          (append (markdown-kanban-card-details card)
+                  (list (format "  - completed: %s"
+                                (markdown-kanban--today-string)))))))
+
+(defun markdown-kanban--done-column-index ()
+  "Return the index of the first Done column, or nil."
+  (cl-position "Done"
+               (markdown-kanban-board-columns markdown-kanban--board)
+               :key #'markdown-kanban-column-name
+               :test #'string=))
 
 (defun markdown-kanban--card-has-completed-p (card)
   "Return non-nil if CARD already has a completed detail."

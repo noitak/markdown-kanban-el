@@ -120,6 +120,44 @@
            (equal "# Board\n\n## Todo\n\n- [x] A\n  - completed: 2026-07-01\n"
                   (buffer-string))))))))
 
+(ert-deftest markdown-kanban-complete-card-and-move-to-done ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n  - owner: taku\n\n## Done\n\n- [x] B\n")
+    (let ((source (current-buffer)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 0
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (cl-letf (((symbol-function 'markdown-kanban--today-string)
+                   (lambda () "2026-07-08")))
+          (markdown-kanban-complete-card-and-move-to-done))
+        (should (= 1 markdown-kanban--selected-column))
+        (should (= 1 markdown-kanban--selected-card))
+        (with-current-buffer source
+          (should
+           (equal "# Board\n\n## Todo\n\n## Done\n\n- [x] B\n- [x] A\n  - owner: taku\n  - completed: 2026-07-08\n"
+                  (buffer-string))))))))
+
+(ert-deftest markdown-kanban-complete-card-and-move-errors-without-done ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n")
+    (let ((source (current-buffer))
+          (original (buffer-string)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 0
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (should-error (markdown-kanban-complete-card-and-move-to-done)
+                      :type 'user-error)
+        (with-current-buffer source
+          (should (equal original (buffer-string))))))))
+
 (ert-deftest markdown-kanban-move-down-redraws-board-buffer ()
   (let ((markdown-kanban-column-width 10)
         (markdown-kanban-fit-window-width nil))
@@ -227,9 +265,12 @@
               #'markdown-kanban-help))
   (should (eq (lookup-key markdown-kanban-mode-map (kbd "c"))
               #'markdown-kanban-complete-card))
+  (should (eq (lookup-key markdown-kanban-mode-map (kbd "C"))
+              #'markdown-kanban-complete-card-and-move-to-done))
   (let ((help (markdown-kanban--help-text)))
     (should (string-match-p "TAB / S-TAB" help))
     (should (string-match-p "Complete card" help))
+    (should (string-match-p "move it to Done" help))
     (should (string-match-p "RET" help))
     (should (string-match-p "\\?" help))))
 

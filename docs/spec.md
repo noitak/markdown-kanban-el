@@ -41,6 +41,7 @@ Rules:
 - Card titles may contain Markdown syntax, but the MVP treats titles as plain strings and does not parse inline Markdown.
 - Card checkbox state is preserved when writing Markdown.
 - Completing a card writes `[x]` and adds a `completed: YYYY-MM-DD` detail.
+- A card can be completed in place or completed and moved to `Done`.
 - Non-column prose may exist, but users should avoid `##` headings unless they intend them to become columns.
 
 ## Board UI
@@ -91,6 +92,7 @@ MVP commands:
 - `j` / `k`: move selected card down or up within the current column.
 - `a`: add a card.
 - `c`: complete the selected card without moving it to another column.
+- `C`: complete the selected card and move it to the `Done` column.
 - `e`: edit the selected card title.
 - `d`: delete the selected card after confirmation.
 - `g`: reload board state from the Markdown buffer.
@@ -114,6 +116,8 @@ Completion behavior:
 - The date uses the local date from the Emacs runtime.
 - Existing `completed:` details are preserved and not overwritten.
 - Completing a card does not move it to another column.
+- `C` performs the same completion update and moves the card to the first `Done` column.
+- `C` signals an error without changing the board if no `Done` column exists.
 
 ## Editing And Persistence
 
@@ -179,6 +183,7 @@ Initial test coverage should focus on:
 - Moving cards while preserving detail lines.
 - Preserving card checkbox state.
 - Completing cards without overwriting an existing `completed:` detail.
+- Completing and moving cards to `Done`.
 - Writing Markdown while preserving column order and card order.
 
 Kanban buffer rendering and key behavior may be verified manually in the MVP.
