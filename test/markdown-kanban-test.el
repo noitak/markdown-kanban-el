@@ -120,6 +120,26 @@
            (equal "# Board\n\n## Todo\n\n- [x] A\n  - completed: 2026-07-01\n"
                   (buffer-string))))))))
 
+(ert-deftest markdown-kanban-open-maximizes-kanban-window ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n")
+    (let ((source (current-buffer))
+          shown-buffer
+          maximized)
+      (cl-letf (((symbol-function 'pop-to-buffer)
+                 (lambda (buffer-or-name &rest _args)
+                   (setq shown-buffer (get-buffer buffer-or-name))
+                   shown-buffer))
+                ((symbol-function 'delete-other-windows)
+                 (lambda (&optional window)
+                   (setq maximized (not window)))))
+        (markdown-kanban-open))
+      (should (buffer-live-p shown-buffer))
+      (should maximized)
+      (with-current-buffer shown-buffer
+        (should (eq major-mode 'markdown-kanban-mode))
+        (should (eq markdown-kanban--source-buffer source))))))
+
 (ert-deftest markdown-kanban-complete-card-and-move-to-done ()
   (with-temp-buffer
     (insert "# Board\n\n## Todo\n\n- [ ] A\n  - owner: taku\n\n## Done\n\n- [x] B\n")

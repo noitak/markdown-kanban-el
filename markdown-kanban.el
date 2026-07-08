@@ -135,7 +135,8 @@ window is wide enough."
               markdown-kanban--selected-card 0)
         (markdown-kanban--reload-from-source)
         (markdown-kanban--render))
-      (pop-to-buffer buffer))))
+      (pop-to-buffer buffer)
+      (delete-other-windows))))
 
 (defun markdown-kanban-next-card ()
   "Move selection to the next card."
