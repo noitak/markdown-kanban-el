@@ -23,11 +23,11 @@
     (should (equal '("  - owner: taku" "  - notes:" "    - nested")
                    (markdown-kanban-card-details card)))))
 
-(ert-deftest markdown-kanban-write-syncs-done-state ()
+(ert-deftest markdown-kanban-write-preserves-card-checked-state ()
   (let ((board (markdown-kanban-parse-string
                 "# Board\n\n## Todo\n\n- [x] Not done\n\n## Done\n\n- [ ] Done now\n")))
     (should
-     (equal "# Board\n\n## Todo\n\n- [ ] Not done\n\n## Done\n\n- [x] Done now\n"
+     (equal "# Board\n\n## Todo\n\n- [x] Not done\n\n## Done\n\n- [ ] Done now\n"
             (markdown-kanban-board-to-string board)))))
 
 (ert-deftest markdown-kanban-write-preserves-order-and-details ()
@@ -57,7 +57,7 @@
     (setf (markdown-kanban-column-cards todo) nil)
     (setf (markdown-kanban-column-cards done) (list card))
     (should
-     (equal "# Board\n\n## Todo\n\n## Done\n\n- [x] A\n  - detail A\n"
+     (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n  - detail A\n"
             (markdown-kanban-board-to-string board)))))
 
 (ert-deftest markdown-kanban-move-right-redraws-board-buffer ()
@@ -79,8 +79,46 @@
                   (buffer-substring-no-properties (point-min) (point-max))))
           (with-current-buffer source
             (should
-             (equal "# Board\n\n## Todo\n\n## Done\n\n- [x] A\n- [x] B\n"
+             (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n- [x] B\n"
                     (buffer-string)))))))))
+
+(ert-deftest markdown-kanban-complete-card-adds-completed-date ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n  - owner: taku\n\n## Done\n\n")
+    (let ((source (current-buffer)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 0
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (cl-letf (((symbol-function 'markdown-kanban--today-string)
+                   (lambda () "2026-07-08")))
+          (markdown-kanban-complete-card))
+        (with-current-buffer source
+          (should
+           (equal "# Board\n\n## Todo\n\n- [x] A\n  - owner: taku\n  - completed: 2026-07-08\n\n## Done\n"
+                  (buffer-string))))))))
+
+(ert-deftest markdown-kanban-complete-card-keeps-existing-completed-date ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n  - completed: 2026-07-01\n")
+    (let ((source (current-buffer)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 0
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (cl-letf (((symbol-function 'markdown-kanban--today-string)
+                   (lambda () "2026-07-08")))
+          (markdown-kanban-complete-card))
+        (with-current-buffer source
+          (should
+           (equal "# Board\n\n## Todo\n\n- [x] A\n  - completed: 2026-07-01\n"
+                  (buffer-string))))))))
 
 (ert-deftest markdown-kanban-move-down-redraws-board-buffer ()
   (let ((markdown-kanban-column-width 10)
@@ -187,8 +225,11 @@
 (ert-deftest markdown-kanban-help-is-bound-and-renders ()
   (should (eq (lookup-key markdown-kanban-mode-map (kbd "?"))
               #'markdown-kanban-help))
+  (should (eq (lookup-key markdown-kanban-mode-map (kbd "c"))
+              #'markdown-kanban-complete-card))
   (let ((help (markdown-kanban--help-text)))
     (should (string-match-p "TAB / S-TAB" help))
+    (should (string-match-p "Complete card" help))
     (should (string-match-p "RET" help))
     (should (string-match-p "\\?" help))))
 

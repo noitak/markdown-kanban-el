@@ -29,8 +29,8 @@ In the MVP:
 - `##` headings are columns.
 - Direct child checklist items are cards.
 - Indented child lines are preserved as card details.
-- The `Done` column writes cards as `[x]`.
-- Other columns write cards as `[ ]`.
+- Card checkbox state is preserved when writing Markdown.
+- Completing a card writes `[x]` and adds a `completed: YYYY-MM-DD` detail.
 
 ## Installation
 
@@ -101,6 +101,7 @@ Key bindings in the board buffer:
 | `h` / `l` | Move card left or right |
 | `j` / `k` | Move card down or up |
 | `a` | Add card |
+| `c` | Complete card |
 | `e` | Edit card title |
 | `d` | Delete card after confirmation |
 | `g` | Reload from Markdown buffer |

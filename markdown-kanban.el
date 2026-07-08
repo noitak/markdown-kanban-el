@@ -98,6 +98,7 @@ window is wide enough."
     (define-key map (kbd "<backtab>") #'markdown-kanban-select-previous-column)
     (define-key map (kbd "S-TAB") #'markdown-kanban-select-previous-column)
     (define-key map (kbd "a") #'markdown-kanban-add-card)
+    (define-key map (kbd "c") #'markdown-kanban-complete-card)
     (define-key map (kbd "e") #'markdown-kanban-edit-card)
     (define-key map (kbd "d") #'markdown-kanban-delete-card)
     (define-key map (kbd "g") #'markdown-kanban-reload)
@@ -205,6 +206,7 @@ window is wide enough."
      "  h / l        Move card left or right"
      "  j / k        Move card down or up"
      "  a            Add card"
+     "  c            Complete card"
      "  e            Edit card title"
      "  d            Delete card after confirmation"
      ""
@@ -234,6 +236,21 @@ window is wide enough."
             (markdown-kanban--insert-at cards index card))
       (setq markdown-kanban--selected-card index)
       (markdown-kanban--commit-and-refresh))))
+
+(defun markdown-kanban-complete-card ()
+  "Mark the selected card completed without moving it to another column."
+  (interactive)
+  (markdown-kanban--ensure-board-buffer)
+  (let ((card (markdown-kanban--selected-card-object)))
+    (unless card
+      (user-error "No card selected"))
+    (setf (markdown-kanban-card-checked card) t)
+    (unless (markdown-kanban--card-has-completed-p card)
+      (setf (markdown-kanban-card-details card)
+            (append (markdown-kanban-card-details card)
+                    (list (format "  - completed: %s"
+                                  (markdown-kanban--today-string))))))
+    (markdown-kanban--commit-and-refresh)))
 
 (defun markdown-kanban-edit-card (title)
   "Edit the selected card title to TITLE."
@@ -377,8 +394,7 @@ window is wide enough."
           (setq lines
                 (append lines
                         (list (format "- [%s] %s"
-                                      (if (string= (markdown-kanban-column-name column)
-                                                   "Done")
+                                      (if (markdown-kanban-card-checked card)
                                           "x"
                                         " ")
                                       (markdown-kanban-card-title card)))))
@@ -406,7 +422,6 @@ window is wide enough."
 
 (defun markdown-kanban--commit-board-to-source ()
   "Write the current board to the source buffer."
-  (markdown-kanban--sync-done-state)
   (let ((source markdown-kanban--source-buffer)
         (text (markdown-kanban-board-to-string markdown-kanban--board)))
     (with-current-buffer source
@@ -618,12 +633,15 @@ column."
     (markdown-kanban--clamp-selection)
     (markdown-kanban--render)))
 
-(defun markdown-kanban--sync-done-state ()
-  "Update card checkboxes from their column names."
-  (dolist (column (markdown-kanban-board-columns markdown-kanban--board))
-    (dolist (card (markdown-kanban-column-cards column))
-      (setf (markdown-kanban-card-checked card)
-            (string= (markdown-kanban-column-name column) "Done")))))
+(defun markdown-kanban--card-has-completed-p (card)
+  "Return non-nil if CARD already has a completed detail."
+  (cl-some (lambda (detail)
+             (string-match-p "\\`[ \t]*- completed:" detail))
+           (markdown-kanban-card-details card)))
+
+(defun markdown-kanban--today-string ()
+  "Return today's local date as YYYY-MM-DD."
+  (format-time-string "%Y-%m-%d"))
 
 (defun markdown-kanban--clamp-selection ()
   "Clamp selected indexes to the current board."

@@ -39,7 +39,8 @@ Rules:
 - Card details are the indented child lines below a card.
 - Card detail lines are preserved as raw Markdown.
 - Card titles may contain Markdown syntax, but the MVP treats titles as plain strings and does not parse inline Markdown.
-- `Done` column cards are written as `[x]`; cards in all other columns are written as `[ ]`.
+- Card checkbox state is preserved when writing Markdown.
+- Completing a card writes `[x]` and adds a `completed: YYYY-MM-DD` detail.
 - Non-column prose may exist, but users should avoid `##` headings unless they intend them to become columns.
 
 ## Board UI
@@ -89,6 +90,7 @@ MVP commands:
 - `h` / `l`: move selected card to the previous or next column.
 - `j` / `k`: move selected card down or up within the current column.
 - `a`: add a card.
+- `c`: complete the selected card without moving it to another column.
 - `e`: edit the selected card title.
 - `d`: delete the selected card after confirmation.
 - `g`: reload board state from the Markdown buffer.
@@ -104,6 +106,14 @@ Deletion behavior:
 
 - `d` asks for confirmation.
 - Deleting a card deletes its indented detail lines too.
+
+Completion behavior:
+
+- `c` marks the selected card as `[x]`.
+- `c` appends `  - completed: YYYY-MM-DD` to the selected card details.
+- The date uses the local date from the Emacs runtime.
+- Existing `completed:` details are preserved and not overwritten.
+- Completing a card does not move it to another column.
 
 ## Editing And Persistence
 
@@ -135,7 +145,8 @@ The MVP should support:
 - Preserving column order.
 - Preserving card order.
 - Preserving detail lines when cards move.
-- Rewriting checklist state so only `Done` column cards are `[x]`.
+- Preserving each card's checklist state.
+- Completing a card by setting `[x]` and appending a completion date.
 
 The MVP does not need to support:
 
@@ -166,7 +177,8 @@ Initial test coverage should focus on:
 - Parsing `- [ ]` and `- [x]` lines as cards.
 - Attaching indented detail lines to the preceding card.
 - Moving cards while preserving detail lines.
-- Rewriting cards so only `Done` uses `[x]`.
+- Preserving card checkbox state.
+- Completing cards without overwriting an existing `completed:` detail.
 - Writing Markdown while preserving column order and card order.
 
 Kanban buffer rendering and key behavior may be verified manually in the MVP.
