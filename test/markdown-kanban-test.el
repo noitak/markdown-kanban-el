@@ -1,0 +1,164 @@
+;;; markdown-kanban-test.el --- Tests for markdown-kanban -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'markdown-kanban)
+
+(ert-deftest markdown-kanban-parse-columns-and-cards ()
+  (let* ((board (markdown-kanban-parse-string
+                 "# Board\n\n## Todo\n\n- [ ] Write parser\n\n## Done\n\n- [x] Ship it\n"))
+         (columns (markdown-kanban-board-columns board)))
+    (should (equal '("Todo" "Done")
+                   (mapcar #'markdown-kanban-column-name columns)))
+    (should (equal "Write parser"
+                   (markdown-kanban-card-title
+                    (car (markdown-kanban-column-cards (car columns))))))
+    (should (markdown-kanban-card-checked
+             (car (markdown-kanban-column-cards (cadr columns)))))))
+
+(ert-deftest markdown-kanban-parse-card-details ()
+  (let* ((board (markdown-kanban-parse-string
+                 "## Todo\n\n- [ ] Card\n  - owner: taku\n  - notes:\n    - nested\n"))
+         (card (car (markdown-kanban-column-cards
+                     (car (markdown-kanban-board-columns board))))))
+    (should (equal '("  - owner: taku" "  - notes:" "    - nested")
+                   (markdown-kanban-card-details card)))))
+
+(ert-deftest markdown-kanban-write-syncs-done-state ()
+  (let ((board (markdown-kanban-parse-string
+                "# Board\n\n## Todo\n\n- [x] Not done\n\n## Done\n\n- [ ] Done now\n")))
+    (should
+     (equal "# Board\n\n## Todo\n\n- [ ] Not done\n\n## Done\n\n- [x] Done now\n"
+            (markdown-kanban-board-to-string board)))))
+
+(ert-deftest markdown-kanban-write-preserves-order-and-details ()
+  (let* ((board (markdown-kanban-parse-string
+                 "# Board\n\n## Todo\n\n- [ ] A\n  - detail A\n- [ ] B\n\n## Done\n\n- [x] C\n"))
+         (todo (car (markdown-kanban-board-columns board)))
+         (cards (markdown-kanban-column-cards todo)))
+    (setf (markdown-kanban-column-cards todo) (list (cadr cards) (car cards)))
+    (should
+     (equal "# Board\n\n## Todo\n\n- [ ] B\n- [ ] A\n  - detail A\n\n## Done\n\n- [x] C\n"
+            (markdown-kanban-board-to-string board)))))
+
+(ert-deftest markdown-kanban-preserves-column-notes ()
+  (let ((board (markdown-kanban-parse-string
+                "# Board\n\n## Todo\n\n### Notes\nKeep this prose.\n\n- [ ] A\n")))
+    (should
+     (equal "# Board\n\n## Todo\n### Notes\nKeep this prose.\n\n- [ ] A\n"
+            (markdown-kanban-board-to-string board)))))
+
+(ert-deftest markdown-kanban-moving-card-keeps-details ()
+  (let* ((board (markdown-kanban-parse-string
+                 "# Board\n\n## Todo\n\n- [ ] A\n  - detail A\n\n## Done\n\n"))
+         (columns (markdown-kanban-board-columns board))
+         (todo (car columns))
+         (done (cadr columns))
+         (card (car (markdown-kanban-column-cards todo))))
+    (setf (markdown-kanban-column-cards todo) nil)
+    (setf (markdown-kanban-column-cards done) (list card))
+    (should
+     (equal "# Board\n\n## Todo\n\n## Done\n\n- [x] A\n  - detail A\n"
+            (markdown-kanban-board-to-string board)))))
+
+(ert-deftest markdown-kanban-move-right-redraws-board-buffer ()
+  (let ((markdown-kanban-column-width 10))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Done\n\n- [x] B\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-move-card-right)
+          (should
+           (equal " Todo      Done     \n --------  -------- \n           A        \n           B        \n"
+                  (buffer-substring-no-properties (point-min) (point-max))))
+          (with-current-buffer source
+            (should
+             (equal "# Board\n\n## Todo\n\n## Done\n\n- [x] A\n- [x] B\n"
+                    (buffer-string)))))))))
+
+(ert-deftest markdown-kanban-move-down-redraws-board-buffer ()
+  (let ((markdown-kanban-column-width 10))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n- [ ] B\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-move-card-down)
+          (should
+           (equal " Todo     \n -------- \n B        \n A        \n"
+                  (buffer-substring-no-properties (point-min) (point-max))))
+          (with-current-buffer source
+            (should
+             (equal "# Board\n\n## Todo\n\n- [ ] B\n- [ ] A\n"
+                    (buffer-string)))))))))
+
+(ert-deftest markdown-kanban-tab-selects-column-without-moving-card ()
+  (let ((markdown-kanban-column-width 10))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n- [ ] B\n\n## Done\n\n- [x] C\n")
+      (let ((source (current-buffer))
+            (original (buffer-string)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 1)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-select-next-column)
+          (should (= 1 markdown-kanban--selected-column))
+          (should (= 0 markdown-kanban--selected-card))
+          (with-current-buffer source
+            (should (equal original (buffer-string))))
+          (should (equal '(1 . 0)
+                         (get-text-property (point) 'markdown-kanban-card))))))))
+
+(ert-deftest markdown-kanban-backtab-selects-previous-column ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Doing\n\n- [ ] B\n")
+    (let ((source (current-buffer))
+          (original (buffer-string)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 1
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (markdown-kanban-select-previous-column)
+        (should (= 0 markdown-kanban--selected-column))
+        (should (= 0 markdown-kanban--selected-card))
+        (with-current-buffer source
+          (should (equal original (buffer-string))))))))
+
+(ert-deftest markdown-kanban-jump-to-card-moves-source-point ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Done\n\n- [x] B\n")
+    (let ((source (current-buffer)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 1
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (cl-letf (((symbol-function 'pop-to-buffer)
+                   (lambda (buffer-or-name &rest _args)
+                     (set-buffer buffer-or-name))))
+          (markdown-kanban-jump-to-card))
+        (with-current-buffer source
+          (should (looking-at-p "- \\[x\\] B")))))))
+
+(provide 'markdown-kanban-test)
+
+;;; markdown-kanban-test.el ends here
