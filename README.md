@@ -12,7 +12,7 @@ The Markdown buffer is the source of truth. The Kanban buffer is a focused board
 ## Todo
 
 - [ ] Write parser
-  - owner: taku
+  - owner: Togusa
   - due: 2026-07-20
 
 ## Doing
@@ -32,13 +32,61 @@ In the MVP:
 - The `Done` column writes cards as `[x]`.
 - Other columns write cards as `[ ]`.
 
-## Usage
+## Installation
 
-Load the file, open a Markdown board, then run:
+The MVP is not published to MELPA yet. Use it from a local checkout.
+
+Clone or place this repository somewhere on your machine, then add it to
+`load-path` from your Emacs configuration:
 
 ```elisp
-M-x markdown-kanban-open
+(add-to-list 'load-path "/path/to/markdown-kanban-el")
+(require 'markdown-kanban)
 ```
+
+For a one-off trial with this checkout:
+
+```sh
+cd /path/to/markdown-kanban-el
+emacs -Q -L .
+```
+
+Then evaluate this in Emacs:
+
+```elisp
+(require 'markdown-kanban)
+```
+
+## Try The Sample
+
+Open the included sample board:
+
+```text
+C-x C-f /path/to/markdown-kanban-el/examples/sample.md RET
+```
+
+Then open the Kanban view:
+
+```text
+M-x markdown-kanban-open RET
+```
+
+The Kanban buffer opens as a separate board view backed by `examples/sample.md`.
+
+## Usage
+
+Open a Markdown file that follows the MVP format, then run:
+
+```text
+M-x markdown-kanban-open RET
+```
+
+If the current buffer is empty, `markdown-kanban-open` asks whether to insert a
+default `Todo / Doing / Done` board template.
+
+Board operations update the backing Markdown buffer immediately, but they do
+not automatically write the file to disk. Save with `s` in the Kanban buffer or
+with normal Emacs save commands such as `C-x C-s`.
 
 Key bindings in the board buffer:
 

@@ -1,49 +1,49 @@
 # Kanban
 
-Emacs で `M-x markdown-kanban-open` を試すためのサンプルボードです。
+Sample board for trying `M-x markdown-kanban-open` in Emacs.
 
 ## Backlog
 
-- [ ] README にスクリーンショットを追加する
-  - owner: taku
+- [ ] Draft a field report screenshot for the README
+  - owner: Togusa
   - tags: docs, polish
   - notes:
-    - MVP の操作感が伝わる画像を用意する
-- [ ] `markdown-kanban-column-width` の説明を詳しくする
-  - owner: taku
+    - Show enough of the board to make the operator flow obvious
+- [ ] Expand the `markdown-kanban-column-width` customization notes
+  - owner: Ishikawa
   - tags: customize
 
 ## Todo
 
-- [ ] パーサのエラー表示を改善する
-  - owner: taku
+- [ ] Improve parser diagnostics for malformed mission logs
+  - owner: Paz
   - due: 2026-07-20
   - notes:
-    - `##` がない場合のメッセージを親切にする
-- [ ] カード追加時の空タイトルを扱う
-  - owner: taku
+    - Make the missing `##` column message clear under pressure
+- [ ] Handle empty card titles during rapid task entry
+  - owner: Batou
   - tags: ux
 
 ## Doing
 
-- [ ] Kanban バッファの手動確認をする
-  - owner: taku
+- [ ] Run a manual board check from the operations room
+  - owner: Saito
   - notes:
-    - `h` / `l` で列移動
-    - `j` / `k` で上下移動
-    - `RET` で元 Markdown 位置へジャンプ
+    - Use `h` / `l` to move cards across columns
+    - Use `j` / `k` to reorder cards
+    - Use `RET` to jump back to the source Markdown position
 
 ## Review
 
-- [ ] ERT テストケースを見直す
-  - owner: taku
+- [ ] Review ERT cases before the next cyberbrain dive
+  - owner: Motoko Kusanagi
   - tags: test
 
 ## Done
 
-- [x] MVP 仕様を `docs/spec.md` に保存する
-  - owner: taku
+- [x] Archive the MVP spec in `docs/spec.md`
+  - owner: Borma
   - completed: 2026-07-08
-- [x] Markdown の基本フォーマットを決める
-  - owner: taku
+- [x] Decide the basic Markdown board format
+  - owner: Motoko Kusanagi
   - completed: 2026-07-08
