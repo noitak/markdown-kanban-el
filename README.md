@@ -54,6 +54,7 @@ Key bindings in the board buffer:
 | `g` | Reload from Markdown buffer |
 | `s` | Save Markdown buffer |
 | `RET` | Jump to card in Markdown buffer |
+| `?` | Show help |
 
 ## Development
 

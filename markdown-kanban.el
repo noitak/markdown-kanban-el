@@ -95,6 +95,7 @@
     (define-key map (kbd "g") #'markdown-kanban-reload)
     (define-key map (kbd "s") #'markdown-kanban-save)
     (define-key map (kbd "RET") #'markdown-kanban-jump-to-card)
+    (define-key map (kbd "?") #'markdown-kanban-help)
     map)
   "Keymap for `markdown-kanban-mode'.")
 
@@ -175,6 +176,36 @@
   "Move selection to the previous column without moving the card."
   (interactive)
   (markdown-kanban--select-column -1))
+
+(defun markdown-kanban-help ()
+  "Show key bindings for `markdown-kanban-mode'."
+  (interactive)
+  (with-help-window "*Markdown Kanban Help*"
+    (princ (markdown-kanban--help-text))))
+
+(defun markdown-kanban--help-text ()
+  "Return help text for `markdown-kanban-mode'."
+  (string-join
+   '("Markdown Kanban"
+     ""
+     "Selection"
+     "  n / p        Select next or previous card"
+     "  TAB / S-TAB  Select next or previous column"
+     "  RET          Jump to card in Markdown buffer"
+     ""
+     "Editing"
+     "  h / l        Move card left or right"
+     "  j / k        Move card down or up"
+     "  a            Add card"
+     "  e            Edit card title"
+     "  d            Delete card after confirmation"
+     ""
+     "Persistence"
+     "  g            Reload from Markdown buffer"
+     "  s            Save Markdown buffer"
+     "  ?            Show this help"
+     "")
+   "\n"))
 
 (defun markdown-kanban-add-card (title)
   "Add a new card named TITLE near the current selection."

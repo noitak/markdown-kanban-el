@@ -159,6 +159,14 @@
         (with-current-buffer source
           (should (looking-at-p "- \\[x\\] B")))))))
 
+(ert-deftest markdown-kanban-help-is-bound-and-renders ()
+  (should (eq (lookup-key markdown-kanban-mode-map (kbd "?"))
+              #'markdown-kanban-help))
+  (let ((help (markdown-kanban--help-text)))
+    (should (string-match-p "TAB / S-TAB" help))
+    (should (string-match-p "RET" help))
+    (should (string-match-p "\\?" help))))
+
 (provide 'markdown-kanban-test)
 
 ;;; markdown-kanban-test.el ends here
