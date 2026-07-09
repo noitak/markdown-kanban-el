@@ -23,6 +23,14 @@
     (should (equal '("  - owner: taku" "  - notes:" "    - nested")
                    (markdown-kanban-card-details card)))))
 
+(ert-deftest markdown-kanban-parse-card-details-after-blank-line ()
+  (let* ((board (markdown-kanban-parse-string
+                 "## Todo\n\n- [ ] Card\n  - notes:\n\n    - nested\n"))
+         (card (car (markdown-kanban-column-cards
+                     (car (markdown-kanban-board-columns board))))))
+    (should (equal '("  - notes:" "" "    - nested")
+                   (markdown-kanban-card-details card)))))
+
 (ert-deftest markdown-kanban-write-preserves-card-checked-state ()
   (let ((board (markdown-kanban-parse-string
                 "# Board\n\n## Todo\n\n- [x] Not done\n\n## Done\n\n- [ ] Done now\n")))
@@ -80,6 +88,25 @@
           (with-current-buffer source
             (should
              (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n- [x] B\n"
+                    (buffer-string)))))))))
+
+(ert-deftest markdown-kanban-move-right-keeps-details-after-blank-line ()
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n  - notes:\n\n    - nested\n\n## Done\n\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-move-card-right)
+          (with-current-buffer source
+            (should
+             (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n  - notes:\n\n    - nested\n"
                     (buffer-string)))))))))
 
 (ert-deftest markdown-kanban-complete-card-adds-completed-date ()

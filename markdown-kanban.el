@@ -355,14 +355,16 @@ window is wide enough."
     (let ((preamble nil)
           (columns nil)
           (current-column nil)
-          (current-card nil))
+          (current-card nil)
+          (pending-detail-blank-lines nil))
       (while (not (eobp))
         (let ((line (buffer-substring-no-properties
                      (line-beginning-position)
                      (line-end-position))))
           (cond
            ((string-match-p "\\`##\\(?:[ \t]+\\|\\'\\)" line)
-            (setq current-card nil)
+            (setq current-card nil
+                  pending-detail-blank-lines nil)
             (setq current-column
                   (markdown-kanban--make-column
                    :name (string-trim (replace-regexp-in-string
@@ -372,6 +374,7 @@ window is wide enough."
             (push current-column columns))
            ((and current-column
                  (string-match "\\`- \\[\\([ xX]\\)\\] \\(.*\\)\\'" line))
+            (setq pending-detail-blank-lines nil)
             (setq current-card
                   (markdown-kanban--make-card
                    :title (match-string 2 line)
@@ -384,16 +387,24 @@ window is wide enough."
                  (string-match-p "\\`[ \t]+" line))
             (setf (markdown-kanban-card-details current-card)
                   (append (markdown-kanban-card-details current-card)
-                          (list line))))
+                          pending-detail-blank-lines
+                          (list line)))
+            (setq pending-detail-blank-lines nil))
+           ((and current-card
+                 (string-empty-p line))
+            (setq pending-detail-blank-lines
+                  (append pending-detail-blank-lines (list line))))
            ((not current-column)
             (push line preamble))
            ((not (string-empty-p line))
+            (setq pending-detail-blank-lines nil)
             (setf (markdown-kanban-column-notes current-column)
                   (append (markdown-kanban-column-notes current-column)
                           (list line)))
             (setq current-card nil))
            (t
-            (setq current-card nil))))
+            (setq current-card nil
+                  pending-detail-blank-lines nil))))
         (forward-line 1))
       (markdown-kanban--make-board
        :preamble (nreverse preamble)
