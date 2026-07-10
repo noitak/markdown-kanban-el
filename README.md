@@ -4,7 +4,7 @@
 
 The Markdown buffer is the source of truth. The Kanban buffer is a focused board view for moving, adding, editing, deleting, saving, and reloading cards.
 
-## MVP Format
+## Markdown Format
 
 ```markdown
 # Kanban
@@ -24,7 +24,7 @@ The Markdown buffer is the source of truth. The Kanban buffer is a focused board
 - [x] Decide storage format
 ```
 
-In the MVP:
+In this format:
 
 - `##` headings are columns.
 - Direct child checklist items are cards.
@@ -35,7 +35,7 @@ In the MVP:
 
 ## Installation
 
-The MVP is not published to MELPA yet. Use it from a local checkout.
+The package is not published to MELPA yet. Use it from a local checkout.
 
 Clone or place this repository somewhere on your machine, then add it to
 `load-path` from your Emacs configuration:
@@ -76,7 +76,7 @@ The Kanban buffer opens as a separate board view backed by `examples/sample.md`.
 
 ## Usage
 
-Open a Markdown file that follows the MVP format, then run:
+Open a Markdown file that follows this format, then run:
 
 ```text
 M-x markdown-kanban-open RET
@@ -139,4 +139,4 @@ Run tests with:
 emacs -Q --batch -L . -l test/markdown-kanban-test.el -f ert-run-tests-batch-and-exit
 ```
 
-See [docs/spec.md](docs/spec.md) for the MVP specification.
+See [docs/spec.md](docs/spec.md) for the current format and behavior specification.

@@ -1,4 +1,4 @@
-# markdown-kanban.el MVP Specification
+# markdown-kanban.el Specification
 
 ## Goal
 
@@ -8,7 +8,7 @@ The package should let users keep their data as readable Markdown while offering
 
 ## Markdown Format
 
-The MVP supports a deliberately limited Markdown shape.
+The package currently supports a deliberately limited Markdown shape.
 
 ```markdown
 # Kanban
@@ -19,7 +19,7 @@ The MVP supports a deliberately limited Markdown shape.
   - owner: taku
   - due: 2026-07-20
   - notes:
-    - Keep the MVP small
+    - Keep the format intentionally small
 
 ## Doing
 
@@ -34,11 +34,11 @@ Rules:
 
 - A single Markdown page is the source of truth.
 - `##` headings are Kanban columns.
-- All `##` headings in the file are treated as columns in the MVP.
+- All `##` headings in the file are treated as columns.
 - Cards are checklist items directly under a column: `- [ ] title` or `- [x] title`.
 - Card details are the indented child lines below a card.
 - Card detail lines are preserved as raw Markdown.
-- Card titles may contain Markdown syntax, but the MVP treats titles as plain strings and does not parse inline Markdown.
+- Card titles may contain Markdown syntax, but the package treats titles as plain strings and does not parse inline Markdown.
 - Card checkbox state is preserved when writing Markdown.
 - Completing a card writes `[x]` and adds a `completed: YYYY-MM-DD` detail.
 - A card can be completed in place or completed and moved to `Done`.
@@ -55,7 +55,7 @@ The board buffer:
 - Allows horizontal scrolling when columns exceed the window width.
 - Shows card titles as plain text.
 - Uses keyboard operation as the primary interaction model.
-- Does not support drag-and-drop in the MVP.
+- Does not support drag-and-drop.
 
 The column width should be customizable, for example via `markdown-kanban-column-width`.
 
@@ -85,7 +85,7 @@ Expected behavior:
 
 ## Keyboard Operations
 
-MVP commands:
+Board commands:
 
 - `C-n` / `C-p`: move selection to next or previous card.
 - `h` / `l`: move selected card to the previous or next column.
@@ -129,7 +129,7 @@ Persistence rules:
 - Board operations do not automatically write to disk unless `markdown-kanban-auto-save` is enabled.
 - Disk writes happen through normal Emacs save behavior, or via `s` in the Kanban buffer.
 - Undo is handled by the backing Markdown buffer's normal undo history.
-- The MVP does not maintain a separate Kanban operation undo stack.
+- The package does not maintain a separate Kanban operation undo stack.
 
 Synchronization rules:
 
@@ -141,7 +141,7 @@ Synchronization rules:
 
 The parser should prioritize predictable behavior over general Markdown completeness.
 
-The MVP should support:
+The current implementation should support:
 
 - Reading `##` headings as columns.
 - Reading direct child checklist items as cards.
@@ -152,7 +152,7 @@ The MVP should support:
 - Preserving each card's checklist state.
 - Completing a card by setting `[x]` and appending a completion date.
 
-The MVP does not need to support:
+The current implementation does not need to support:
 
 - Full Markdown parsing.
 - Rendering inline Markdown in card titles.
@@ -162,7 +162,7 @@ The MVP does not need to support:
 
 ## Dependencies
 
-The MVP should use only Emacs standard libraries.
+The package should use only Emacs standard libraries.
 
 Acceptable standard libraries include:
 
@@ -186,7 +186,7 @@ Initial test coverage should focus on:
 - Completing and moving cards to `Done`.
 - Writing Markdown while preserving column order and card order.
 
-Kanban buffer rendering and key behavior may be verified manually in the MVP.
+Kanban buffer rendering and key behavior may be verified manually.
 
 ## Repository Shape
 
@@ -198,7 +198,7 @@ The initial repository should contain:
 - `LICENSE`
 - `docs/spec.md`
 
-The package should be structured so it can become publishable later, but MELPA recipe setup and CI are out of scope for the MVP.
+The package should be structured so it can become publishable later, but MELPA recipe setup and CI are currently out of scope.
 
 ## Deferred Work
 

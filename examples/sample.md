@@ -41,7 +41,7 @@ Sample board for trying `M-x markdown-kanban-open` in Emacs.
 
 ## Done
 
-- [x] Archive the MVP spec in `docs/spec.md`
+- [x] Archive the board spec in `docs/spec.md`
   - owner: Borma
   - completed: 2026-07-08
 - [x] Decide the basic Markdown board format
