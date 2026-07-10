@@ -47,6 +47,19 @@ window is wide enough."
   :type 'string
   :group 'markdown-kanban)
 
+(defcustom markdown-kanban-auto-save nil
+  "Non-nil means automatically save the backing Markdown file after board edits.
+This saves the visited file itself after Emacs has been idle for
+`markdown-kanban-auto-save-idle-delay' seconds.  It is separate from
+Emacs' built-in auto-save files."
+  :type 'boolean
+  :group 'markdown-kanban)
+
+(defcustom markdown-kanban-auto-save-idle-delay 1.0
+  "Seconds of idle time before automatically saving the backing Markdown file."
+  :type 'number
+  :group 'markdown-kanban)
+
 (defface markdown-kanban-column-face
   '((t :inherit font-lock-keyword-face :weight bold))
   "Face used for column titles."
@@ -86,6 +99,9 @@ window is wide enough."
 (defvar-local markdown-kanban--selected-card 0
   "Selected card index in the current Kanban buffer.")
 
+(defvar-local markdown-kanban--auto-save-timer nil
+  "Per-buffer timer used for auto-saving the backing Markdown buffer.")
+
 (defvar markdown-kanban-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "C-n") #'markdown-kanban-next-card)
@@ -114,6 +130,7 @@ window is wide enough."
   "Major mode for a Markdown-backed Kanban board."
   (setq truncate-lines t)
   (setq buffer-read-only t)
+  (add-hook 'kill-buffer-hook #'markdown-kanban--cleanup-board-buffer nil t)
   (add-hook 'post-command-hook #'markdown-kanban--sync-selection-to-point
             nil t))
 
@@ -470,7 +487,8 @@ window is wide enough."
   (markdown-kanban--commit-board-to-source)
   (markdown-kanban--reload-from-source)
   (markdown-kanban--clamp-selection)
-  (markdown-kanban--render))
+  (markdown-kanban--render)
+  (markdown-kanban--schedule-auto-save))
 
 (defun markdown-kanban--render ()
   "Render the current board."
@@ -764,6 +782,53 @@ column."
   (while (and lines (string-empty-p (car (last lines))))
     (setq lines (butlast lines)))
   lines)
+
+(defun markdown-kanban--cleanup-board-buffer ()
+  "Clean up board-buffer state before the current Kanban buffer is killed."
+  (when-let* ((source markdown-kanban--source-buffer))
+    (unless (markdown-kanban--other-live-board-buffers-p source)
+      (with-current-buffer source
+        (markdown-kanban--cancel-auto-save)))))
+
+(defun markdown-kanban--other-live-board-buffers-p (source)
+  "Return non-nil if another live Kanban board buffer is showing SOURCE."
+  (cl-some (lambda (buffer)
+             (and (not (eq buffer (current-buffer)))
+                  (buffer-live-p buffer)
+                  (with-current-buffer buffer
+                    (and (derived-mode-p 'markdown-kanban-mode)
+                         (eq markdown-kanban--source-buffer source)))))
+           (buffer-list)))
+
+(defun markdown-kanban--cancel-auto-save ()
+  "Cancel the pending auto-save timer for the current source buffer."
+  (when markdown-kanban--auto-save-timer
+    (cancel-timer markdown-kanban--auto-save-timer)
+    (setq markdown-kanban--auto-save-timer nil)))
+
+(defun markdown-kanban--auto-save-silently ()
+  "Save the current source buffer without echo-area noise."
+  (setq markdown-kanban--auto-save-timer nil)
+  (when (and markdown-kanban-auto-save
+             (buffer-modified-p)
+             buffer-file-name)
+    (let ((inhibit-message t))
+      (save-buffer))))
+
+(defun markdown-kanban--schedule-auto-save ()
+  "Schedule an auto-save for the current Kanban board's source buffer."
+  (when (and markdown-kanban-auto-save
+             (buffer-live-p markdown-kanban--source-buffer))
+    (with-current-buffer markdown-kanban--source-buffer
+      (markdown-kanban--cancel-auto-save)
+      (let ((buffer (current-buffer)))
+        (setq markdown-kanban--auto-save-timer
+              (run-with-idle-timer
+               markdown-kanban-auto-save-idle-delay nil
+               (lambda ()
+                 (when (buffer-live-p buffer)
+                   (with-current-buffer buffer
+                     (markdown-kanban--auto-save-silently))))))))))
 
 (provide 'markdown-kanban)
 

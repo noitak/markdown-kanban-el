@@ -101,9 +101,13 @@ Bind that command wherever you like, for example:
 (global-set-key (kbd "C-c k") #'my-markdown-kanban-open)
 ```
 
-Board operations update the backing Markdown buffer immediately, but they do
-not automatically write the file to disk. Save with `s` in the Kanban buffer or
-with normal Emacs save commands such as `C-x C-s`.
+Board operations update the backing Markdown buffer immediately. By default
+they do not automatically write the file to disk; save with `s` in the Kanban
+buffer or with normal Emacs save commands such as `C-x C-s`.
+
+If you want idle-time saves after board edits, set
+`markdown-kanban-auto-save` to non-`nil`. Customize
+`markdown-kanban-auto-save-idle-delay` to change the idle delay.
 
 Columns expand to fill the current Kanban window by default. Customize
 `markdown-kanban-column-width` to change the minimum column width, or set

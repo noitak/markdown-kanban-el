@@ -348,6 +348,57 @@
           (should (equal '(1 . 0)
                          (get-text-property (point) 'markdown-kanban-card))))))))
 
+(ert-deftest markdown-kanban-commit-schedules-auto-save-when-enabled ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n")
+    (let ((source (current-buffer))
+          scheduled-delay
+          saved)
+      (setq buffer-file-name "/tmp/kanban.md")
+      (cl-letf (((symbol-function 'run-with-idle-timer)
+                 (lambda (secs _repeat function)
+                   (setq scheduled-delay secs)
+                   function))
+                ((symbol-function 'cancel-timer)
+                 (lambda (_timer)))
+                ((symbol-function 'save-buffer)
+                 (lambda (&rest _args)
+                   (setq saved t))))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0
+                markdown-kanban-auto-save t
+                markdown-kanban-auto-save-idle-delay 2.5)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-complete-card)
+          (should (= scheduled-delay 2.5))
+          (with-current-buffer source
+            (should markdown-kanban--auto-save-timer)
+            (funcall markdown-kanban--auto-save-timer)
+            (should saved)))))))
+
+(ert-deftest markdown-kanban-commit-does-not-schedule-auto-save-when-disabled ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n")
+    (let ((source (current-buffer))
+          scheduled)
+      (cl-letf (((symbol-function 'run-with-idle-timer)
+                 (lambda (&rest _args)
+                   (setq scheduled t))))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0
+                markdown-kanban-auto-save nil)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (markdown-kanban-complete-card)
+          (should-not scheduled))))))
+
 (provide 'markdown-kanban-test)
 
 ;;; markdown-kanban-test.el ends here

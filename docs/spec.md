@@ -126,7 +126,7 @@ The Markdown buffer remains the source of truth.
 Persistence rules:
 
 - Board operations immediately update the backing Markdown buffer.
-- Board operations do not automatically write to disk.
+- Board operations do not automatically write to disk unless `markdown-kanban-auto-save` is enabled.
 - Disk writes happen through normal Emacs save behavior, or via `s` in the Kanban buffer.
 - Undo is handled by the backing Markdown buffer's normal undo history.
 - The MVP does not maintain a separate Kanban operation undo stack.
