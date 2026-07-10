@@ -85,6 +85,22 @@ M-x markdown-kanban-open RET
 If the current buffer is empty, `markdown-kanban-open` asks whether to insert a
 default `Todo / Doing / Done` board template.
 
+If you want to always open the same Markdown file without changing package
+behavior, define a small wrapper in your Emacs configuration:
+
+```elisp
+(defun my-markdown-kanban-open ()
+  (interactive)
+  (markdown-kanban-open
+   (expand-file-name "~/.local/share/kanban.md")))
+```
+
+Bind that command wherever you like, for example:
+
+```elisp
+(global-set-key (kbd "C-c k") #'my-markdown-kanban-open)
+```
+
 Board operations update the backing Markdown buffer immediately, but they do
 not automatically write the file to disk. Save with `s` in the Kanban buffer or
 with normal Emacs save commands such as `C-x C-s`.
