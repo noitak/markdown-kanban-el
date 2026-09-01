@@ -93,6 +93,9 @@ Emacs' built-in auto-save files."
 (defvar-local markdown-kanban--board nil
   "Parsed Kanban board for the current Kanban buffer.")
 
+(defvar-local markdown-kanban--source-modified-tick nil
+  "Modification tick of the source buffer when `markdown-kanban--board' was read.")
+
 (defvar-local markdown-kanban--selected-column 0
   "Selected column index in the current Kanban buffer.")
 
@@ -131,6 +134,8 @@ Emacs' built-in auto-save files."
   (setq truncate-lines t)
   (setq buffer-read-only t)
   (add-hook 'kill-buffer-hook #'markdown-kanban--cleanup-board-buffer nil t)
+  (add-hook 'post-command-hook #'markdown-kanban--refresh-after-source-change
+            nil t)
   (add-hook 'post-command-hook #'markdown-kanban--sync-selection-to-point
             nil t))
 
@@ -472,7 +477,31 @@ Emacs' built-in auto-save files."
     (user-error "Source buffer is not live"))
   (setq markdown-kanban--board
         (with-current-buffer markdown-kanban--source-buffer
-          (markdown-kanban-parse-buffer))))
+          (markdown-kanban-parse-buffer)))
+  (setq markdown-kanban--source-modified-tick
+        (with-current-buffer markdown-kanban--source-buffer
+          (buffer-chars-modified-tick))))
+
+(defun markdown-kanban--source-changed-p ()
+  "Return non-nil when the source buffer changed after the last reload."
+  (and (buffer-live-p markdown-kanban--source-buffer)
+       (not (equal markdown-kanban--source-modified-tick
+                   (with-current-buffer markdown-kanban--source-buffer
+                     (buffer-chars-modified-tick))))))
+
+(defun markdown-kanban--reload-if-source-changed (&optional render)
+  "Reload after a source-buffer change, optionally redrawing the board."
+  (when (markdown-kanban--source-changed-p)
+    (markdown-kanban--reload-from-source)
+    (markdown-kanban--clamp-selection)
+    (when render
+      (markdown-kanban--render))))
+
+(defun markdown-kanban--refresh-after-source-change ()
+  "Refresh the Kanban display when returning to a changed source buffer."
+  (when (and (derived-mode-p 'markdown-kanban-mode)
+             markdown-kanban--board)
+    (markdown-kanban--reload-if-source-changed t)))
 
 (defun markdown-kanban--commit-board-to-source ()
   "Write the current board to the source buffer."
@@ -610,7 +639,8 @@ column."
     (user-error "Not a markdown-kanban buffer"))
   (unless (and markdown-kanban--board
                (buffer-live-p markdown-kanban--source-buffer))
-    (user-error "Kanban buffer is not connected to a live Markdown buffer")))
+    (user-error "Kanban buffer is not connected to a live Markdown buffer"))
+  (markdown-kanban--reload-if-source-changed))
 
 (defun markdown-kanban--selected-column-object ()
   "Return the selected column object."

@@ -134,8 +134,9 @@ Persistence rules:
 Synchronization rules:
 
 - Changes made in the Kanban buffer immediately update the Markdown buffer.
-- Changes made directly in the Markdown buffer are not automatically reflected in the Kanban buffer.
-- Users press `g` in the Kanban buffer to reload from Markdown.
+- Changes made directly in the Markdown buffer are reflected when returning to the Kanban buffer.
+- Board operations reload the Markdown buffer first when it changed since the previous reload.
+- Users can press `g` to reload from Markdown at any time.
 
 ## Parser And Writer Scope
 

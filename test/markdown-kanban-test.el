@@ -90,6 +90,47 @@
              (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n- [x] B\n"
                     (buffer-string)))))))))
 
+(ert-deftest markdown-kanban-move-right-reloads-changed-source-first ()
+  (with-temp-buffer
+    (insert "# Board\n\n## Todo\n\n- [ ] A\n\n## Done\n\n")
+    (let ((source (current-buffer)))
+      (with-temp-buffer
+        (markdown-kanban-mode)
+        (setq markdown-kanban--source-buffer source
+              markdown-kanban--selected-column 0
+              markdown-kanban--selected-card 0)
+        (markdown-kanban--reload-from-source)
+        (markdown-kanban--render)
+        (with-current-buffer source
+          (goto-char (point-max))
+          (insert "- [ ] B\n"))
+        (markdown-kanban-move-card-right)
+        (with-current-buffer source
+          (should
+           (equal "# Board\n\n## Todo\n\n## Done\n\n- [ ] A\n- [ ] B\n"
+                  (buffer-string))))))))
+
+(ert-deftest markdown-kanban-refreshes-when-source-changes ()
+  (let ((markdown-kanban-column-width 10)
+        (markdown-kanban-fit-window-width nil))
+    (with-temp-buffer
+      (insert "# Board\n\n## Todo\n\n- [ ] A\n")
+      (let ((source (current-buffer)))
+        (with-temp-buffer
+          (markdown-kanban-mode)
+          (setq markdown-kanban--source-buffer source
+                markdown-kanban--selected-column 0
+                markdown-kanban--selected-card 0)
+          (markdown-kanban--reload-from-source)
+          (markdown-kanban--render)
+          (with-current-buffer source
+            (goto-char (point-max))
+            (insert "- [ ] B\n"))
+          (markdown-kanban--refresh-after-source-change)
+          (should
+           (equal " Todo     \n -------- \n A        \n B        \n"
+                  (buffer-substring-no-properties (point-min) (point-max)))))))))
+
 (ert-deftest markdown-kanban-move-right-keeps-details-after-blank-line ()
   (let ((markdown-kanban-column-width 10)
         (markdown-kanban-fit-window-width nil))
